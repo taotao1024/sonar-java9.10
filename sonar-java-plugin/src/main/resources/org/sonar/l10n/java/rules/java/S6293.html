@@ -1,0 +1,46 @@
+<p>Biometric authentication on Android should be tied to a cryptographic operation to prevent attackers from bypassing the authentication result.</p>
+<h2>Why is this an issue?</h2>
+<p>Android KeyStore allows defining keys that require biometric authentication before use. When <code>BiometricPrompt.authenticate</code> is called
+without a <code>CryptoObject</code>, the authentication result can be tampered with. An attacker with physical access to the device could hook into
+the application process and call <code>onAuthenticationSucceeded</code> directly, bypassing the biometric check entirely.</p>
+<h3>What is the potential impact?</h3>
+<h4>Authentication bypass</h4>
+<p>If biometric authentication is not tied to a cryptographic operation, an attacker with physical access to the device can bypass the authentication.
+This could allow unauthorized access to sensitive data or critical operations that the biometric check was meant to protect.</p>
+<h2>How to fix it</h2>
+<h3>Code examples</h3>
+<p>A <code>CryptoObject</code> should be passed to the <code>authenticate</code> method to bind the biometric authentication to a cryptographic
+operation.</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+// ...
+BiometricPrompt biometricPrompt = new BiometricPrompt(activity, executor, callback);
+// ...
+biometricPrompt.authenticate(promptInfo); // Noncompliant
+</pre>
+<h4>Compliant solution</h4>
+<pre data-diff-id="1" data-diff-type="compliant">
+// ...
+BiometricPrompt biometricPrompt = new BiometricPrompt(activity, executor, callback);
+// ...
+biometricPrompt.authenticate(promptInfo, new BiometricPrompt.CryptoObject(cipher));
+</pre>
+<h2>Resources</h2>
+<h3>Documentation</h3>
+<ul>
+  <li><a href="https://developer.android.com/training/sign-in/biometric-auth">developer.android.com</a> - Use a cryptographic solution that depends on
+  authentication</li>
+</ul>
+<h3>Standards</h3>
+<ul>
+  <li>OWASP - <a href="https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/">Top 10 2021 Category A7 - Identification and
+  Authentication Failures</a></li>
+  <li>OWASP - <a href="https://owasp.github.io/www-project-mobile-top-10/2016-risks/m4-insecure-authentication.html">Mobile Top 10 2016 Category M4 -
+  Insecure Authentication</a></li>
+  <li>OWASP - <a href="https://owasp.github.io/www-project-mobile-top-10/2023-risks/m3-insecure-authentication-authorization.html">Mobile Top 10 2024
+  Category M3 - Insecure Authentication/Authorization</a></li>
+  <li>OWASP - <a href="https://mas.owasp.org/checklists/MASVS-AUTH/">Mobile AppSec Verification Standard - Authentication and Session Management
+  Requirements</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/1390">CWE-1390 - Weak Authentication</a></li>
+</ul>
+

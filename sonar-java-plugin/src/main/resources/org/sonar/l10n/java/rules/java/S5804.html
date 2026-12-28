@@ -1,0 +1,93 @@
+<p>Authentication mechanisms should not reveal whether a username exists in the system.</p>
+<h2>Why is this an issue?</h2>
+<p>User enumeration occurs when an application discloses whether a given username exists in its database, for example through sign-in, sign-on, or
+forgot-password functionalities. When error messages or exception handling differ depending on whether a username is valid, attackers can use
+brute-force techniques to harvest valid usernames. This facilitates further attacks such as credential stuffing, phishing, and targeted password
+guessing, and impacts the privacy of the affected users.</p>
+<h3>What is the potential impact?</h3>
+<p>If an attacker can enumerate valid usernames, it significantly increases the success rate of credential stuffing or social engineering. They can
+launch targeted credential-stuffing or password-guessing campaigns against confirmed accounts, and use the harvested usernames in phishing schemes.
+This also degrades user privacy, since the mere existence of an account can reveal personal information.</p>
+<h2>How to fix it in Spring</h2>
+<h3>Code examples</h3>
+<p>The following code leaks information about the existence of usernames by using distinct error messages, throwing
+<code>UsernameNotFoundException</code> outside the <code>loadUserByUsername</code> method, or disabling <code>HideUserNotFoundExceptions</code>.</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+public String authenticate(String username, String password) {
+
+  MyUserDetailsService s1 = new MyUserDetailsService();
+  MyUserPrincipal u1 = s1.loadUserByUsername(username);
+
+  if(u1 == null) {
+    throw new BadCredentialsException(username+" doesn't exist in our database"); // Noncompliant
+  }
+
+}
+
+public String authenticate2(String username, String password) {
+
+  MyUserDetailsService s2 = new MyUserDetailsService();
+  MyUserPrincipal user = s2.loadUserByUsername(username);
+
+  if(user == null) {
+      throw new UsernameNotFoundException("user not found"); // Noncompliant
+  }
+
+}
+
+public void configure() {
+  DaoAuthenticationProvider daoauth = new DaoAuthenticationProvider();
+  daoauth.setUserDetailsService(new MyUserDetailsService());
+  daoauth.setPasswordEncoder(new BCryptPasswordEncoder());
+  daoauth.setHideUserNotFoundExceptions(false); // Noncompliant
+  builder.authenticationProvider(daoauth);
+}
+</pre>
+<h4>Compliant solution</h4>
+<pre data-diff-id="1" data-diff-type="compliant">
+public boolean authenticate(String username, String password) throws AuthenticationException {
+  verifyCredentials(username, password);
+  return true;
+}
+
+private void verifyCredentials(String username, String password) throws AuthenticationException {
+  Details user = null;
+  try {
+    user = loadUserByUsername(username);
+  } catch (UsernameNotFoundException | DataAccessException e) {
+    // Hide the reason to avoid disclosing user existence.
+  }
+  if (user == null || !user.isPasswordCorrect(password)) {
+    throw new BadCredentialsException("Bad credentials");
+  }
+}
+
+public void configure() {
+  DaoAuthenticationProvider daoauth = new DaoAuthenticationProvider();
+  daoauth.setUserDetailsService(new MyUserDetailsService());
+  daoauth.setPasswordEncoder(new BCryptPasswordEncoder());
+  daoauth.setHideUserNotFoundExceptions(true);
+  builder.authenticationProvider(daoauth);
+}
+</pre>
+<h2>Resources</h2>
+<h3>Documentation</h3>
+<ul>
+  <li><a
+  href="https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/core/userdetails/UserDetailsService.html">Spring
+  Security</a> - UserDetailsService</li>
+  <li><a
+  href="https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/core/userdetails/UsernameNotFoundException.html">Spring Security</a> - UsernameNotFoundException</li>
+  <li><a
+  href="https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/authentication/dao/AbstractUserDetailsAuthenticationProvider.html#setHideUserNotFoundExceptions-boolean-">Spring Security</a> - setHideUserNotFoundExceptions</li>
+</ul>
+<h3>Standards</h3>
+<ul>
+  <li>OWASP - <a href="https://owasp.org/Top10/A01_2021-Broken_Access_Control/">Top 10 2021 Category A1 - Broken Access Control</a></li>
+  <li>OWASP - <a href="https://github.com/OWASP/Top10/blob/master/2017/en/0xa2-broken-authentication.md">Top 10 2017 Category A2 - Broken
+  Authentication</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/200">CWE-200 - Exposure of Sensitive Information to an Unauthorized Actor</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/203">CWE-203 - Observable Discrepancy</a></li>
+</ul>
+

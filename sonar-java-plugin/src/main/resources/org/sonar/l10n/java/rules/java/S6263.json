@@ -1,0 +1,29 @@
+{
+  "title": "Long-term AWS access keys should not be used",
+  "type": "VULNERABILITY",
+  "code": {
+    "impacts": {
+      "SECURITY": "MEDIUM"
+    },
+    "attribute": "COMPLETE"
+  },
+  "status": "ready",
+  "remediation": {
+    "func": "Constant\/Issue",
+    "constantCost": "1h"
+  },
+  "tags": [
+    "aws",
+    "former-hotspot"
+  ],
+  "defaultSeverity": "Major",
+  "ruleSpecification": "RSPEC-6263",
+  "sqKey": "S6263",
+  "scope": "Main",
+  "quickfix": "unknown",
+  "securityStandards": {
+    "CWE": [
+      798
+    ]
+  }
+}

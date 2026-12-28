@@ -1,0 +1,45 @@
+<p>Executing an OS command without specifying an absolute or relative path exposes the application to PATH-hijacking attacks.</p>
+<h2>Why is this an issue?</h2>
+<p>When an OS command is executed using only its name (without an absolute or relative path), the operating system searches each directory listed in
+the <code>PATH</code> environment variable until it finds a matching executable. If an attacker can write to any directory listed in
+<code>PATH</code>, or can prepend a directory they control to <code>PATH</code>, they can place a malicious executable with the same name as the
+intended command. The next time the application executes the command, the malicious binary will run instead of the intended one.</p>
+<h3>What is the potential impact?</h3>
+<h4>Arbitrary command execution</h4>
+<p>If a directory in <code>PATH</code> is writable by an unprivileged user, or if an attacker can influence the value of <code>PATH</code>, they can
+substitute the expected executable with a malicious binary of the same name. This gives the attacker arbitrary code execution in the context of the
+application, which may lead to data exfiltration, privilege escalation, or full system compromise.</p>
+<h2>How to fix it</h2>
+<h3>Code examples</h3>
+<p>The following code executes a command by name only, causing the operating system to search <code>PATH</code> to locate the executable.</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+Runtime.getRuntime().exec("make");  // Noncompliant
+Runtime.getRuntime().exec(new String[]{"make"});  // Noncompliant
+
+ProcessBuilder builder = new ProcessBuilder("make");  // Noncompliant
+builder.command("make");  // Noncompliant
+</pre>
+<h4>Compliant solution</h4>
+<pre data-diff-id="1" data-diff-type="compliant">
+Runtime.getRuntime().exec("/usr/bin/make");
+Runtime.getRuntime().exec(new String[]{"~/bin/make"});
+
+ProcessBuilder builder = new ProcessBuilder("./bin/make");
+builder.command("../bin/make");
+builder.command(Arrays.asList("..\\bin\\make", "-j8"));
+
+builder = new ProcessBuilder(Arrays.asList(".\\make"));
+builder.command(Arrays.asList("C:\\bin\\make", "-j8"));
+builder.command(Arrays.asList("\\\\SERVER\\bin\\make"));
+</pre>
+<h2>Resources</h2>
+<h3>Standards</h3>
+<ul>
+  <li>OWASP - <a href="https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/">Top 10 2021 Category A8 - Software and Data Integrity
+  Failures</a></li>
+  <li>OWASP - <a href="https://github.com/OWASP/Top10/blob/master/2017/en/0xa1-injection.md">Top 10 2017 Category A1 - Injection</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/426">CWE-426 - Untrusted Search Path</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/427">CWE-427 - Uncontrolled Search Path Element</a></li>
+</ul>
+

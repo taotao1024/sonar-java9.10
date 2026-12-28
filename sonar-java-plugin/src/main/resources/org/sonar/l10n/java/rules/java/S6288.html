@@ -1,0 +1,65 @@
+<p>Android KeyStore is a secure container for storing cryptographic key material. It prevents key extraction: even if the application process is
+compromised, an attacker cannot extract keys from the KeyStore, though they may still use them to perform cryptographic operations. Enabling user
+authentication restricts key usage to authenticated users only, requiring the lock screen to be unlocked with a defined credential (PIN, password,
+pattern, or biometric).</p>
+<h2>Why is this an issue?</h2>
+<p>When cryptographic keys are configured without requiring user authentication, any code running within the application process can use those keys
+freely. On Android, this happens when a <code>KeyGenParameterSpec.Builder</code> is built without calling
+<code>setUserAuthenticationRequired(true)</code>.</p>
+<h3>What is the potential impact?</h3>
+<p>If the application process is compromised, an attacker can use unprotected keys to decrypt sensitive data, forge digital signatures, or impersonate
+the user without their knowledge. Although the key material itself cannot be extracted from the secure storage, it can still be used to perform
+cryptographic operations on behalf of the attacker.</p>
+<h2>How to fix it</h2>
+<p>Call <code>setUserAuthenticationRequired(true)</code> on the <code>KeyGenParameterSpec.Builder</code> to restrict key use to authenticated users
+only. The lock screen must be unlocked with a defined credential (PIN, password, pattern, or biometric) before the key can be used. Use
+<code>setUserAuthenticationParameters</code> to configure the authentication timeout and the accepted credential types; after the timeout expires, the
+user must re-authenticate.</p>
+<h3>Code examples</h3>
+<p>The following code creates a cryptographic key without requiring user authentication, allowing any code running in the application process to use
+it.</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+KeyGenerator keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+
+KeyGenParameterSpec builder = new KeyGenParameterSpec.Builder("example-key", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT) // Noncompliant
+    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+    .build();
+
+keyGenerator.init(builder);
+</pre>
+<h4>Compliant solution</h4>
+<pre data-diff-id="1" data-diff-type="compliant">
+KeyGenerator keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+
+KeyGenParameterSpec builder = new KeyGenParameterSpec.Builder("example-key", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+    .setUserAuthenticationRequired(true)
+    .setUserAuthenticationParameters (60, KeyProperties.AUTH_DEVICE_CREDENTIAL) // 60 seconds
+    .build();
+
+keyGenerator.init(builder);
+</pre>
+<h2>Resources</h2>
+<h3>Documentation</h3>
+<ul>
+  <li>Android Developers - <a href="https://developer.android.com/privacy-and-security/keystore">Android keystore system</a></li>
+  <li>Android Developers - <a href="https://developer.android.com/privacy-and-security/keystore#UserAuthentication">Require user authentication for
+  key use</a></li>
+</ul>
+<h3>Standards</h3>
+<ul>
+  <li>OWASP - <a href="https://owasp.org/Top10/A04_2021-Insecure_Design/">Top 10 2021 Category A4 - Insecure Design</a></li>
+  <li>OWASP - <a href="https://mas.owasp.org/checklists/MASVS-STORAGE/">Mobile AppSec Verification Standard - Authentication and Session Management
+  Requirements</a></li>
+  <li>OWASP - <a href="https://owasp.github.io/www-project-mobile-top-10/2016-risks/m4-insecure-authentication.html">Mobile Top 10 2016 Category M4 -
+  Insecure Authentication</a></li>
+  <li>OWASP - <a href="https://owasp.github.io/www-project-mobile-top-10/2023-risks/m3-insecure-authentication-authorization.html">Mobile Top 10 2024
+  Category M3 - Insecure Authentication/Authorization</a></li>
+  <li>OWASP - <a href="https://owasp.github.io/www-project-mobile-top-10/2023-risks/m10-insufficient-cryptography.html">Mobile Top 10 2024 Category
+  M10 - Insufficient Cryptography</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/522">CWE-522 - Insufficiently Protected Credentials</a></li>
+</ul>
+

@@ -1,0 +1,45 @@
+<h2>Why is this an issue?</h2>
+<p>Jump statements such as <code>return</code> and <code>continue</code> let you change the default flow of program execution, but jump statements
+that direct the control flow to the original direction are just a waste of keystrokes.</p>
+<h3>Noncompliant code example</h3>
+<pre>
+public void foo() {
+  while (condition1) {
+    if (condition2) {
+      continue; // Noncompliant
+    } else {
+      doTheThing();
+    }
+  }
+  return; // Noncompliant; this is a void method
+}
+</pre>
+<h3>Compliant solution</h3>
+<pre>
+public void foo() {
+  while (condition1) {
+    if (!condition2) {
+      doTheThing();
+    }
+  }
+}
+</pre>
+<h3>Exceptions</h3>
+<p>No issue is raised when a <code>return</code> statement inside a <code>try</code> block exits a loop early and a <code>finally</code> block is
+executed before leaving the method. Removing the <code>return</code> would let the loop continue after the <code>finally</code> block and change the
+behavior.</p>
+<pre>
+public void processItems() {
+  while (item != null) {
+    try {
+      if (shouldStop(item)) {
+        return;
+      }
+    } finally {
+      release(item);
+    }
+    item = nextItem();
+  }
+}
+</pre>
+

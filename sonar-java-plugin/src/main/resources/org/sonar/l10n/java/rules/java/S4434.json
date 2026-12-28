@@ -1,0 +1,40 @@
+{
+  "title": "Deserialization of Java objects from LDAP should be disabled",
+  "type": "VULNERABILITY",
+  "code": {
+    "impacts": {
+      "SECURITY": "MEDIUM"
+    },
+    "attribute": "CONVENTIONAL"
+  },
+  "status": "ready",
+  "remediation": {
+    "func": "Constant\/Issue",
+    "constantCost": "2min"
+  },
+  "tags": [
+    "cwe",
+    "former-hotspot"
+  ],
+  "defaultSeverity": "Major",
+  "ruleSpecification": "RSPEC-4434",
+  "sqKey": "S4434",
+  "scope": "Main",
+  "securityStandards": {
+    "CWE": [
+      502
+    ],
+    "OWASP": [
+      "A8"
+    ],
+    "OWASP Top 10 2021": [
+      "A8"
+    ],
+    "ASVS 4.0": [
+      "1.5.2",
+      "5.5.1",
+      "5.5.3"
+    ]
+  },
+  "quickfix": "unknown"
+}

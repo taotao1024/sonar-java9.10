@@ -1,0 +1,30 @@
+{
+  "title": "Predefined mathematical constants should be used instead of hard-coded approximations",
+  "type": "CODE_SMELL",
+  "status": "ready",
+  "remediation": {
+    "func": "Constant\/Issue",
+    "constantCost": "5 min"
+  },
+  "tags": [
+    "cwe",
+    "readability",
+    "pitfall"
+  ],
+  "defaultSeverity": "Major",
+  "ruleSpecification": "RSPEC-9133",
+  "sqKey": "S9133",
+  "scope": "Main",
+  "quickfix": "unknown",
+  "code": {
+    "impacts": {
+      "MAINTAINABILITY": "MEDIUM"
+    },
+    "attribute": "CLEAR"
+  },
+  "securityStandards": {
+    "CWE": [
+      1106
+    ]
+  }
+}

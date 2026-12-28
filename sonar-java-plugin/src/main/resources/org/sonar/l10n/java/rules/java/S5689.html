@@ -1,0 +1,48 @@
+<p>Web application frameworks and servers often disclose version information by default through HTTP headers.</p>
+<h2>Why is this an issue?</h2>
+<p>Version information disclosed by default through HTTP headers is often overlooked by developers, yet it can pose a security risk. Once this
+information is public, attackers can use it to identify potential vulnerabilities specific to that version. This rule raises an issue when version
+information is disclosed through HTTP headers such as <code>x-powered-by</code> or <code>Server</code>.</p>
+<h3>What is the potential impact?</h3>
+<p>If the disclosed version information indicates the use of outdated or unsupported software, it becomes easier for attackers to exploit known
+vulnerabilities. They can search for published vulnerabilities related to that version and launch targeted attacks.</p>
+<h2>How to fix it</h2>
+<p>Do not disclose version information unless necessary. The <code>x-powered-by</code> or <code>Server</code> HTTP headers should not be used.</p>
+<h3>Code examples</h3>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+@GetMapping(value = "/example")
+public ResponseEntity&lt;String&gt; example() {
+  HttpHeaders responseHeaders = new HttpHeaders();
+  responseHeaders.set("x-powered-by", "myproduct1.2.3"); // Noncompliant
+
+  return new ResponseEntity&lt;String&gt;(
+      "example",
+      responseHeaders,
+      HttpStatus.CREATED);
+}
+</pre>
+<h4>Compliant solution</h4>
+<pre data-diff-id="1" data-diff-type="compliant">
+@GetMapping(value = "/example")
+public ResponseEntity&lt;String&gt; example() {
+  return new ResponseEntity&lt;String&gt;(
+      "example",
+      HttpStatus.CREATED);
+}
+</pre>
+<h2>Resources</h2>
+<h3>Documentation</h3>
+<ul>
+  <li>OWASP Testing Guide - <a
+  href="https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework">OTG-INFO-008
+  - Fingerprint Web Application Framework</a></li>
+</ul>
+<h3>Standards</h3>
+<ul>
+  <li>OWASP - <a href="https://owasp.org/Top10/A05_2021-Security_Misconfiguration/">Top 10 2021 Category A5 - Security Misconfiguration</a></li>
+  <li>OWASP - <a href="https://github.com/OWASP/Top10/blob/master/2017/en/0xa6-security-misconfiguration.md">Top 10 2017 Category A6 - Security
+  Misconfiguration</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/200">CWE-200 - Information Exposure</a></li>
+</ul>
+

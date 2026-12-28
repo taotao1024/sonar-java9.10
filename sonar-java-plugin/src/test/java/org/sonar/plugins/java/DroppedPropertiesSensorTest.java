@@ -1,0 +1,110 @@
+/*
+ * SonarQube Java
+ * Copyright (C) SonarSource Sàrl
+ * mailto:info AT sonarsource DOT com
+ *
+ * You can redistribute and/or modify this program under the terms of
+ * the Sonar Source-Available License Version 1, as published by SonarSource Sàrl.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the Sonar Source-Available License for more details.
+ *
+ * You should have received a copy of the Sonar Source-Available License
+ * along with this program; if not, see https://sonarsource.com/license/ssal/
+ */
+package org.sonar.plugins.java;
+
+import com.sonarsource.scanner.engine.sensor.test.fixtures.SensorContextTester;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.event.Level;
+import org.sonar.api.config.Configuration;
+import org.sonar.api.testfixtures.log.LogTesterJUnit5;
+import org.sonar.scanner.plugin.api.impl.config.MapSettings;
+import org.sonar.scanner.plugin.api.impl.sensor.DefaultSensorDescriptor;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class DroppedPropertiesSensorTest {
+
+  @TempDir
+  public Path tmp;
+
+  @RegisterExtension
+  public LogTesterJUnit5 logTester = new LogTesterJUnit5().setLevel(Level.DEBUG);
+
+  @Test
+  void test() {
+    SensorContextTester contextTester = SensorContextTester.create(tmp.toFile());
+    MapSettings mapSettings = new MapSettings().setProperty("sonar.jacoco.reportPaths", "/path");
+    contextTester.setSettings(mapSettings);
+    List<String> analysisWarnings = new ArrayList<>();
+    DroppedPropertiesSensor sensor = new DroppedPropertiesSensor(analysisWarnings::add);
+    sensor.execute(contextTester);
+
+    String msg = "Property 'sonar.jacoco.reportPaths' is no longer supported. Use JaCoCo's xml report and sonar-jacoco plugin.";
+    assertThat(logTester.logs(Level.WARN)).contains(msg);
+    assertThat(analysisWarnings).containsExactly(msg);
+  }
+
+  @Test
+  void test_two_reportPaths_property() {
+    SensorContextTester contextTester = SensorContextTester.create(tmp.toFile());
+    MapSettings mapSettings = new MapSettings().setProperty("sonar.jacoco.reportPaths", "/path")
+      .setProperty("sonar.jacoco.reportPath", "/path");
+    contextTester.setSettings(mapSettings);
+    List<String> analysisWarnings = new ArrayList<>();
+    DroppedPropertiesSensor sensor = new DroppedPropertiesSensor(analysisWarnings::add);
+    sensor.execute(contextTester);
+
+    assertThat(logTester.logs(Level.WARN)).isEmpty();
+    assertThat(analysisWarnings).isEmpty();
+  }
+
+  @Test
+  void test_two_reportPaths_property_plus_another() {
+    SensorContextTester contextTester = SensorContextTester.create(tmp.toFile());
+    MapSettings mapSettings = new MapSettings().setProperty("sonar.jacoco.reportPaths", "/path")
+      .setProperty("sonar.jacoco.reportPath", "/path")
+      .setProperty("sonar.jacoco.itReportPath", "/path");
+    contextTester.setSettings(mapSettings);
+    List<String> analysisWarnings = new ArrayList<>();
+    DroppedPropertiesSensor sensor = new DroppedPropertiesSensor(analysisWarnings::add);
+    sensor.execute(contextTester);
+
+    String msg = "Property 'sonar.jacoco.itReportPath' is no longer supported. Use JaCoCo's xml report and sonar-jacoco plugin.";
+    assertThat(logTester.logs(Level.WARN)).contains(msg);
+    assertThat(analysisWarnings).containsExactly(msg);
+  }
+
+  @Test
+  void test_empty() {
+    SensorContextTester contextTester = SensorContextTester.create(tmp.toFile());
+    List<String> analysisWarnings = new ArrayList<>();
+    DroppedPropertiesSensor sensor = new DroppedPropertiesSensor(analysisWarnings::add);
+    sensor.execute(contextTester);
+
+    assertThat(logTester.logs(Level.WARN)).isEmpty();
+    assertThat(analysisWarnings).isEmpty();
+  }
+
+  @Test
+  void test_descriptor() {
+    DroppedPropertiesSensor sensor = new DroppedPropertiesSensor(w -> {
+    });
+    DefaultSensorDescriptor descriptor = new DefaultSensorDescriptor();
+    sensor.describe(descriptor);
+    assertThat(descriptor.name()).isNotBlank();
+    Configuration emptyConfig = new MapSettings().asConfig();
+    assertThat(descriptor.configurationPredicate().test(emptyConfig)).isFalse();
+    Configuration removedProperty = new MapSettings().setProperty("sonar.jacoco.reportPaths", "/path").asConfig();
+    assertThat(descriptor.configurationPredicate().test(removedProperty)).isTrue();
+  }
+
+}

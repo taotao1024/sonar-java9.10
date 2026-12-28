@@ -1,0 +1,40 @@
+<p>Setting the <code>HttpOnly</code> attribute on cookies prevents client-side scripts from reading their values, limiting the damage that cross-site
+scripting (XSS) attacks can cause.</p>
+<h2>Why is this an issue?</h2>
+<p>When a cookie is created without the <code>HttpOnly</code> attribute, or with it explicitly set to <code>false</code>, client-side scripts running
+in the browser can read the cookie’s value. By default, cookies are created with <code>HttpOnly</code> set to <code>false</code>, meaning they are
+accessible to browser scripts unless the developer explicitly enables this protection. Setting <code>HttpOnly</code> to <code>true</code> instructs
+the browser to block script access to the cookie, limiting the damage from XSS attacks that attempt to steal session credentials.</p>
+<h3>What is the potential impact?</h3>
+<h4>Session hijacking and account takeover</h4>
+<p>The most common target of cookie theft is the session cookie used to authenticate a user. If an attacker can exploit an XSS vulnerability on a page
+where a session cookie is accessible to scripts, they can steal it and use it to impersonate the authenticated user without needing their credentials.
+This can lead to unauthorized access to sensitive account data, account takeover, and potential privilege escalation within the application.</p>
+<h2>How to fix it</h2>
+<h3>Code examples</h3>
+<p>The following code creates a cookie without enabling the <code>HttpOnly</code> attribute.</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+Cookie cookie = new Cookie(COOKIENAME, sensitivedata);
+cookie.setHttpOnly(false);  // Noncompliant
+</pre>
+<h4>Compliant solution</h4>
+<pre data-diff-id="1" data-diff-type="compliant">
+Cookie cookie = new Cookie(COOKIENAME, sensitivedata);
+cookie.setHttpOnly(true);
+</pre>
+<h2>Resources</h2>
+<h3>Documentation</h3>
+<ul>
+  <li><a href="https://owasp.org/www-community/HttpOnly">OWASP HttpOnly</a></li>
+  <li><a href="https://docs.oracle.com/javaee/6/api/javax/servlet/http/Cookie.html#setHttpOnly(boolean)">Cookie.setHttpOnly - Java EE 6</a></li>
+</ul>
+<h3>Standards</h3>
+<ul>
+  <li>OWASP - <a href="https://owasp.org/Top10/A05_2021-Security_Misconfiguration/">Top 10 2021 Category A5 - Security Misconfiguration</a></li>
+  <li>OWASP - <a href="https://github.com/OWASP/Top10/blob/master/2017/en/0xa7-xss.md">Top 10 2017 Category A7 - Cross-Site Scripting (XSS)</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/1004">CWE-1004 - Sensitive Cookie Without 'HttpOnly' Flag</a></li>
+  <li>STIG Viewer - <a href="https://stigviewer.com/stigs/application_security_and_development/2024-12-06/finding/V-222575">Application Security and
+  Development: V-222575</a> - The application must set the HTTPOnly flag on session cookies.</li>
+</ul>
+

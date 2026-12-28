@@ -1,0 +1,99 @@
+<p>Development tools and frameworks usually have options to make debugging easier for developers, but these features should never be enabled for
+applications deployed in production.</p>
+<h2>Why is this an issue?</h2>
+<p>Debug instructions or error messages can leak detailed information about the system, such as the application’s path, file names, or stack traces.
+The rule flags configurations and API calls that enable debug features, including stack trace printing, verbose logging, debug mode flags, and remote
+debugging endpoints.</p>
+<h3>What is the potential impact?</h3>
+<h4>Information disclosure</h4>
+<p>Attackers can exploit debug output to learn internal application details, file paths, stack traces, and configuration data that can be leveraged to
+craft further attacks.</p>
+<h4>Increased attack surface</h4>
+<p>Debug features may expose remote debugging endpoints, profiling APIs, or detailed error pages that significantly increase the attack surface of the
+application.</p>
+<h2>How to fix it in Java SE</h2>
+<h3>Code examples</h3>
+<p>Debug features should be disabled or guarded by environment checks before deploying to production.</p>
+<p><code>Throwable.printStackTrace(...)</code> prints a Throwable and its stack trace to <code>System.Err</code> (by default) which is not easily
+parseable and can expose sensitive information:</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+try {
+  /* ... */
+} catch(Exception e) {
+  e.printStackTrace(); // Noncompliant
+}
+</pre>
+<h4>Compliant solution</h4>
+<p>Loggers should be used (instead of <code>printStackTrace</code>) to print throwables:</p>
+<pre data-diff-id="1" data-diff-type="compliant">
+try {
+  /* ... */
+} catch(Exception e) {
+  LOGGER.log("context", e);
+}
+</pre>
+<h2>How to fix it in Spring</h2>
+<h3>Code examples</h3>
+<p>Debug features should be disabled or guarded by environment checks before deploying to production.</p>
+<p><a
+href="https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/config/annotation/web/configuration/EnableWebSecurity.html">EnableWebSecurity</a>
+annotation for SpringFramework with <code>debug</code> to <code>true</code> enables debugging support:</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="2" data-diff-type="noncompliant">
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+
+@Configuration
+@EnableWebSecurity(debug = true) // Noncompliant
+public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
+  // ...
+}
+</pre>
+<h4>Compliant solution</h4>
+<p><a
+href="https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/config/annotation/web/configuration/EnableWebSecurity.html">EnableWebSecurity</a>
+annotation for SpringFramework with <code>debug</code> to <code>false</code> disables debugging support:</p>
+<pre data-diff-id="2" data-diff-type="compliant">
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+
+@Configuration
+@EnableWebSecurity(debug = false)
+public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
+  // ...
+}
+</pre>
+<h2>How to fix it in Android WebView</h2>
+<h3>Code examples</h3>
+<p>Debug features should be disabled or guarded by environment checks before deploying to production.</p>
+<p><a
+href="https://developer.android.com/reference/android/webkit/WebView#setWebContentsDebuggingEnabled(boolean)">WebView.setWebContentsDebuggingEnabled(true)</a>
+for Android enables debugging support:</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="3" data-diff-type="noncompliant">
+import android.webkit.WebView;
+
+WebView.setWebContentsDebuggingEnabled(true); // Noncompliant
+WebView.getFactory().getStatics().setWebContentsDebuggingEnabled(true); // Noncompliant
+</pre>
+<h4>Compliant solution</h4>
+<p><a
+href="https://developer.android.com/reference/android/webkit/WebView#setWebContentsDebuggingEnabled(boolean)">WebView.setWebContentsDebuggingEnabled(false)</a>
+for Android disables debugging support:</p>
+<pre data-diff-id="3" data-diff-type="compliant">
+import android.webkit.WebView;
+
+WebView.setWebContentsDebuggingEnabled(false);
+WebView.getFactory().getStatics().setWebContentsDebuggingEnabled(false);
+</pre>
+<h2>Resources</h2>
+<h3>Standards</h3>
+<ul>
+  <li>OWASP - <a href="https://owasp.org/Top10/A05_2021-Security_Misconfiguration/">Top 10 2021 Category A5 - Security Misconfiguration</a></li>
+  <li>OWASP - <a href="https://github.com/OWASP/Top10/blob/master/2017/en/0xa3-sensitive-data-disclosure.md">Top 10 2017 Category A3 - Sensitive Data
+  Exposure</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/489">CWE-489 - Active Debug Code</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/215">CWE-215 - Information Exposure Through Debug Information</a></li>
+</ul>
+

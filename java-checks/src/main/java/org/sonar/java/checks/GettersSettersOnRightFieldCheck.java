@@ -1,0 +1,107 @@
+/*
+ * SonarQube Java
+ * Copyright (C) SonarSource Sàrl
+ * mailto:info AT sonarsource DOT com
+ *
+ * You can redistribute and/or modify this program under the terms of
+ * the Sonar Source-Available License Version 1, as published by SonarSource Sàrl.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the Sonar Source-Available License for more details.
+ *
+ * You should have received a copy of the Sonar Source-Available License
+ * along with this program; if not, see https://sonarsource.com/license/ssal/
+ */
+package org.sonar.java.checks;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import org.sonar.check.Rule;
+import org.sonar.plugins.java.api.IssuableSubscriptionVisitor;
+import org.sonar.plugins.java.api.semantic.Symbol;
+import org.sonar.plugins.java.api.semantic.Type;
+import org.sonar.plugins.java.api.tree.AssignmentExpressionTree;
+import org.sonar.plugins.java.api.tree.ExpressionStatementTree;
+import org.sonar.plugins.java.api.tree.ExpressionTree;
+import org.sonar.plugins.java.api.tree.IdentifierTree;
+import org.sonar.plugins.java.api.tree.MemberSelectExpressionTree;
+import org.sonar.plugins.java.api.tree.MethodTree;
+import org.sonar.plugins.java.api.tree.ReturnStatementTree;
+import org.sonar.plugins.java.api.tree.StatementTree;
+import org.sonar.plugins.java.api.tree.Tree;
+
+import static org.sonar.java.checks.helpers.MethodTreeUtils.isGetterLike;
+import static org.sonar.java.checks.helpers.MethodTreeUtils.isSetterLike;
+
+@Rule(key = "S4275")
+public class GettersSettersOnRightFieldCheck extends IssuableSubscriptionVisitor {
+
+  @Override
+  public List<Tree.Kind> nodesToVisit() {
+    return Collections.singletonList(Tree.Kind.METHOD);
+  }
+
+  @Override
+  public void visitNode(Tree tree) {
+    MethodTree methodTree = (MethodTree) tree;
+    isGetterLike(methodTree.symbol()).ifPresent(fieldName -> checkGetter(fieldName, methodTree));
+    isSetterLike(methodTree.symbol()).ifPresent(fieldName -> checkSetter(fieldName, methodTree));
+  }
+
+  private void checkGetter(String fieldName, MethodTree methodTree) {
+    Symbol.TypeSymbol getterOwner = ((Symbol.TypeSymbol) methodTree.symbol().owner());
+    if (hasNoPrivateFieldMatchingNameAndType(fieldName, methodTree.symbol().returnType().type(), getterOwner)) {
+      return;
+    }
+    firstAndOnlyStatement(methodTree)
+      .filter(statementTree -> statementTree.is(Tree.Kind.RETURN_STATEMENT))
+      .map(statementTree -> ((ReturnStatementTree) statementTree).expression())
+      .flatMap(GettersSettersOnRightFieldCheck::symbolFromExpression)
+      .filter(returnSymbol -> !fieldName.equals(returnSymbol.name()))
+      .ifPresent(returnedSymbol -> context.reportIssue(this, methodTree.simpleName(),
+        "Refactor this getter so that it actually refers to the field \"" + fieldName + "\"."));
+  }
+
+  private void checkSetter(String fieldName, MethodTree methodTree) {
+    Symbol.TypeSymbol setterOwner = ((Symbol.TypeSymbol) methodTree.symbol().owner());
+    if (hasNoPrivateFieldMatchingNameAndType(fieldName, methodTree.symbol().parameterTypes().get(0), setterOwner)) {
+      return;
+    }
+    firstAndOnlyStatement(methodTree)
+      .filter(statementTree -> statementTree.is(Tree.Kind.EXPRESSION_STATEMENT))
+      .map(statementTree -> ((ExpressionStatementTree) statementTree).expression())
+      .filter(expressionTree -> expressionTree.is(Tree.Kind.ASSIGNMENT))
+      .map(expressionTree -> ((AssignmentExpressionTree) expressionTree).variable())
+      .flatMap(GettersSettersOnRightFieldCheck::symbolFromExpression)
+      .filter(variableSymbol -> !fieldName.equals(variableSymbol.name()))
+      .ifPresent(variableSymbol -> context.reportIssue(this, methodTree.simpleName(),
+        "Refactor this setter so that it actually refers to the field \"" + fieldName + "\"."));
+  }
+
+  private static boolean hasNoPrivateFieldMatchingNameAndType(String fieldName, Type fieldType, Symbol.TypeSymbol accessorOwner) {
+    return accessorOwner.lookupSymbols(fieldName).stream()
+      .filter(Symbol::isVariableSymbol)
+      .filter(Symbol::isPrivate)
+      .filter(symbol -> symbol.type().equals(fieldType) || symbol.type().isSubtypeOf(fieldType))
+      .noneMatch(symbol -> fieldName.equals(symbol.name()));
+  }
+
+  private static Optional<Symbol> symbolFromExpression(ExpressionTree returnExpression) {
+    if (returnExpression.is(Tree.Kind.IDENTIFIER)) {
+      return Optional.of(((IdentifierTree) returnExpression).symbol());
+    }
+    if (returnExpression.is(Tree.Kind.MEMBER_SELECT)) {
+      return Optional.of(((MemberSelectExpressionTree) returnExpression).identifier().symbol());
+    }
+    return Optional.empty();
+  }
+
+  private static Optional<StatementTree> firstAndOnlyStatement(MethodTree methodTree) {
+    return Optional.ofNullable(methodTree.block())
+      .filter(b -> b.body().size() == 1)
+      .map(b -> b.body().get(0));
+  }
+}

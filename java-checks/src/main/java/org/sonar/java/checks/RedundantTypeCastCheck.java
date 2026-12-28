@@ -1,0 +1,114 @@
+/*
+ * SonarQube Java
+ * Copyright (C) SonarSource Sàrl
+ * mailto:info AT sonarsource DOT com
+ *
+ * You can redistribute and/or modify this program under the terms of
+ * the Sonar Source-Available License Version 1, as published by SonarSource Sàrl.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the Sonar Source-Available License for more details.
+ *
+ * You should have received a copy of the Sonar Source-Available License
+ * along with this program; if not, see https://sonarsource.com/license/ssal/
+ */
+package org.sonar.java.checks;
+import java.util.Arrays;
+import java.util.List;
+import org.sonar.check.Rule;
+import org.sonar.java.checks.helpers.NumericConversionUtils;
+import org.sonar.java.checks.helpers.QuickFixHelper;
+import org.sonar.java.model.ExpressionUtils;
+import org.sonar.java.reporting.AnalyzerMessage;
+import org.sonar.java.reporting.JavaQuickFix;
+import org.sonar.java.reporting.JavaTextEdit;
+import org.sonar.plugins.java.api.IssuableSubscriptionVisitor;
+import org.sonar.plugins.java.api.diagnostics.ProblemKind;
+import org.sonar.plugins.java.api.diagnostics.Warning;
+import org.sonar.plugins.java.api.semantic.Type;
+import org.sonar.plugins.java.api.tree.CompilationUnitTree;
+import org.sonar.plugins.java.api.tree.ExpressionTree;
+import org.sonar.plugins.java.api.tree.MemberSelectExpressionTree;
+import org.sonar.plugins.java.api.tree.MethodInvocationTree;
+import org.sonar.plugins.java.api.tree.Tree;
+import org.sonar.plugins.java.api.tree.TypeCastTree;
+
+import static org.sonar.java.model.ExpressionUtils.skipParenthesesUpwards;
+
+@Rule(key = "S1905")
+public class RedundantTypeCastCheck extends IssuableSubscriptionVisitor {
+
+  private List<Warning> warnings;
+
+  @Override
+  public List<Tree.Kind> nodesToVisit() {
+    return Arrays.asList(Tree.Kind.COMPILATION_UNIT, Tree.Kind.TYPE_CAST);
+  }
+
+  @Override
+  public void visitNode(Tree tree) {
+    if (tree.is(Tree.Kind.COMPILATION_UNIT)) {
+      warnings = ((CompilationUnitTree) tree).warnings(ProblemKind.REDUNDANT_CAST);
+      return;
+    }
+
+    TypeCastTree typeCastTree = (TypeCastTree) tree;
+    Type cast = typeCastTree.type().symbolType();
+    if (isUnnecessaryCast(typeCastTree)) {
+      String newType = cast.erasure().name();
+      QuickFixHelper.newIssue(context)
+        .forRule(this)
+        .onRange(typeCastTree.openParenToken(), typeCastTree.closeParenToken())
+        .withMessage("Remove this unnecessary cast to \"%s\".", newType)
+        .withQuickFix(() ->
+          JavaQuickFix.newQuickFix("Remove the cast to \"%s\"", newType)
+            .addTextEdit(JavaTextEdit.removeTextSpan(
+              AnalyzerMessage.textSpanBetween(
+                typeCastTree.openParenToken(), true,
+                typeCastTree.expression(), false)))
+            .build())
+        .report();
+    }
+  }
+
+  public static Tree skipParentheses(Tree tree) {
+    if (tree instanceof ExpressionTree expressionTree) {
+      return ExpressionUtils.skipParentheses(expressionTree);
+    }
+    return tree;
+  }
+
+  private boolean isUnnecessaryCast(TypeCastTree typeCastTree) {
+    ExpressionTree castOperand = ExpressionUtils.skipParentheses(typeCastTree.expression());
+    if (!castOperand.is(Tree.Kind.PLUS, Tree.Kind.MINUS, Tree.Kind.MULTIPLY, Tree.Kind.DIVIDE)
+      && NumericConversionUtils.isPotentiallyLossyWideningConversion(castOperand, typeCastTree.type().symbolType())) {
+      return false;
+    }
+    if (skipParentheses(typeCastTree.expression()).is(Tree.Kind.NULL_LITERAL)) {
+      Tree parentTree = skipParentheses(typeCastTree.parent());
+      return !parentTree.is(Tree.Kind.ARGUMENTS);
+    }
+    if (isMethodInvocationReceiverOfGetClass(typeCastTree)) {
+      // java.lang.Object#getClass() is a very specific method declared to return Class<?> but in fact
+      // returns Class<? extends (receiver type)> at compile time. To prevent false-positives, we ignore this case.
+      return false;
+    }
+    return warnings.stream().anyMatch(warning -> typeCastTree.equals(warning.syntaxTree()));
+  }
+
+  private static boolean isMethodInvocationReceiverOfGetClass(TypeCastTree typeCastTree) {
+    Tree parent = skipParenthesesUpwards( typeCastTree.parent());
+    return parent instanceof MemberSelectExpressionTree memberSelect &&
+      "getClass".equals(memberSelect.identifier().name()) &&
+      memberSelect.parent() instanceof MethodInvocationTree methodInvocation &&
+      methodInvocation.arguments().isEmpty();
+  }
+
+  @Override
+  protected void clearState() {
+    warnings = null;
+  }
+
+}

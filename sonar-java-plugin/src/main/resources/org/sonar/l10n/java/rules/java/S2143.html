@@ -1,0 +1,172 @@
+<h2>Why is this an issue?</h2>
+<p>The old, much-derided <code>Date</code> and <code>Calendar</code> classes have always been confusing and error-prone, particularly in a
+multi-threaded context. Starting from Java SE 8, the built-in <code>java.time</code> (JSR-310) API provides a modern, immutable, and thread-safe
+framework that addresses these long-standing design flaws.</p>
+<p>This applies not only to <code>java.util.Date</code> and <code>java.util.Calendar</code>, but also to their JDBC counterparts
+<code>java.sql.Date</code> and <code>java.sql.Time</code>, which inherit the same design problems and should be replaced with <code>java.time</code>
+types when interacting with modern JDBC drivers (JDBC 4.2+).</p>
+<p><strong>Note</strong>: While Joda-Time remains the standard for handling date and time in java versions prior to 8, users of newer versions should
+consider migration to the <code>java.time</code> API.</p>
+<p>The <code>java.time</code> package offers specific classes for:</p>
+<table>
+  <colgroup>
+    <col style="width: 50%;">
+    <col style="width: 50%;">
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Class</th>
+      <th>Use for</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <p>Instant</p>
+      </td>
+      <td>
+        <p>a timestamp</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>LocalDate</p>
+      </td>
+      <td>
+        <p>a date, without time of day, offset, or zone</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>LocalTime</p>
+      </td>
+      <td>
+        <p>the time of day, without date, offset, or zone</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>LocalDateTime</p>
+      </td>
+      <td>
+        <p>the date and time, without offset, or zone</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>OffsetTime</p>
+      </td>
+      <td>
+        <p>the time of day with an offset such as +02:00, without date, or zone</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>OffsetDateTime</p>
+      </td>
+      <td>
+        <p>the date and time with an offset such as +02:00, without a zone</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>ZonedDateTime</p>
+      </td>
+      <td>
+        <p>the date and time with a time zone and offset</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>Year</p>
+      </td>
+      <td>
+        <p>a year</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>YearMonth</p>
+      </td>
+      <td>
+        <p>a year and month</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>MonthDay</p>
+      </td>
+      <td>
+        <p>month and day</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>Month/DayOfWeek</p>
+      </td>
+      <td>
+        <p>enum classes for date fields</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>Period</p>
+      </td>
+      <td>
+        <p>a date-based amount of time, such as "2 months and 3 days"</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>Duration</p>
+      </td>
+      <td>
+        <p>a time-based amount of time, such as "34.5 seconds"</p>
+      </td>
+    </tr>
+    <tr>
+      <td>
+        <p>Clock</p>
+      </td>
+      <td>
+        <p>a clock providing access to the current instant, date and time</p>
+      </td>
+    </tr>
+  </tbody>
+</table>
+<h2>How to fix it</h2>
+<p>Use the <code>java.time</code> API instead of <code>java.util.Calendar</code>, <code>java.util.Date</code>, <code>java.sql.Date</code>, or
+<code>java.sql.Time</code>.</p>
+<h3>Exceptions</h3>
+<p><code>java.sql.Timestamp</code> is excluded from this rule because it may still be required for compatibility with older JDBC drivers that do not
+support the <code>java.time</code> types introduced in JDBC 4.2.</p>
+<h3>Noncompliant code example</h3>
+<p>Use of <code>java.util.Date</code>, <code>java.util.Calendar</code>, <code>java.sql.Date</code>, or <code>java.sql.Time</code></p>
+<pre>
+Date now = new Date();  // Noncompliant
+DateFormat df = new SimpleDateFormat("dd.MM.yyyy");
+Calendar christmas  = Calendar.getInstance();  // Noncompliant
+christmas.setTime(df.parse("25.12.2020"));
+
+java.sql.Date sqlDate = new java.sql.Date(System.currentTimeMillis());  // Noncompliant
+java.sql.Time sqlTime = new java.sql.Time(System.currentTimeMillis());  // Noncompliant
+</pre>
+<h3>Compliant solution</h3>
+<pre>
+LocalDate nowUTC = LocalDate.now(ZoneOffset.UTC);  // gets current date in UTC
+LocalDate christmas = LocalDate.of(2020, Month.DECEMBER, 25); // create date from year/month/day
+ZonedDateTime nowParis = ZonedDateTime.now(ZoneId.of("Europe/Paris")); // get current time in Paris with time-zone information
+
+LocalDate sqlDate = LocalDate.now();  // use LocalDate instead of java.sql.Date
+LocalTime sqlTime = LocalTime.now();  // use LocalTime instead of java.sql.Time
+
+java.sql.Timestamp timestamp = new java.sql.Timestamp(System.currentTimeMillis());  // Compliant - exception for legacy JDBC compatibility
+</pre>
+<h2>Resources</h2>
+<h3>Documentation</h3>
+<ul>
+  <li>Java SE Documentation - java.time - <a
+  href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/package-summary.html">Official documentation for the java.time
+  package</a></li>
+</ul>
+

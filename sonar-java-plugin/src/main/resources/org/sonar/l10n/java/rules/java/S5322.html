@@ -1,0 +1,86 @@
+<p>Android applications can receive broadcasts from the system or other applications through registered broadcast receivers.</p>
+<h2>Why is this an issue?</h2>
+<p>A broadcast receiver registered or declared without a broadcast permission can receive intents from any application on the device, making it an
+unrestricted entry point into the application. Malicious or compromised applications can send crafted broadcasts that trigger unintended behavior,
+bypass access controls, or feed untrusted data into the application’s processing logic. This rule raises an issue when a receiver is registered in
+code without a <code>broadcastPermission</code> argument, or when a receiver is declared in the manifest as exported without an
+<code>android:permission</code> attribute.</p>
+<h3>What is the potential impact?</h3>
+<h4>Unauthorized access</h4>
+<p>An attacker controlling a malicious application can send arbitrary broadcasts to the unprotected receiver, potentially triggering sensitive
+operations such as changing application state or invoking privileged functionality without the user’s knowledge.</p>
+<h4>Data injection</h4>
+<p>Without restriction, any application can supply arbitrary intent data to the receiver. If that data is processed without validation, it can lead to
+logic errors or further exploitation within the application.</p>
+<h2>How to fix it</h2>
+<h3>Code examples</h3>
+<p>The following code registers a broadcast receiver without specifying a broadcast permission, allowing any application to send intents to it.</p>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.os.Build;
+import android.os.Handler;
+import android.support.annotation.RequiresApi;
+
+public class MyIntentReceiver {
+
+    @RequiresApi(api = Build.VERSION_CODES.O)
+    public void register(Context context, BroadcastReceiver receiver,
+                         IntentFilter filter,
+                         String broadcastPermission,
+                         Handler scheduler,
+                         int flags) {
+        context.registerReceiver(receiver, filter); // Noncompliant
+        context.registerReceiver(receiver, filter, flags); // Noncompliant
+
+        // Broadcasting intent with "null" for broadcastPermission
+        context.registerReceiver(receiver, filter, null, scheduler); // Noncompliant
+        context.registerReceiver(receiver, filter, null, scheduler, flags); // Noncompliant
+    }
+}
+</pre>
+<h4>Compliant solution</h4>
+<pre data-diff-id="1" data-diff-type="compliant">
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
+import android.os.Build;
+import android.os.Handler;
+import android.support.annotation.RequiresApi;
+
+public class MyIntentReceiver {
+
+    @RequiresApi(api = Build.VERSION_CODES.O)
+    public void register(Context context, BroadcastReceiver receiver,
+                         IntentFilter filter,
+                         String broadcastPermission,
+                         Handler scheduler,
+                         int flags) {
+
+        context.registerReceiver(receiver, filter, broadcastPermission, scheduler);
+        context.registerReceiver(receiver, filter, broadcastPermission, scheduler, flags);
+    }
+}
+</pre>
+<h2>Resources</h2>
+<h3>Documentation</h3>
+<ul>
+  <li><a href="https://developer.android.com/guide/components/broadcasts.html#restricting_broadcasts_with_permissions">Android documentation</a> -
+  Broadcast Overview - Security considerations and best practices</li>
+</ul>
+<h3>Standards</h3>
+<ul>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/925">CWE-925 - Improper Verification of Intent by Broadcast Receiver</a></li>
+  <li>CWE - <a href="https://cwe.mitre.org/data/definitions/926">CWE-926 - Improper Export of Android Application Components</a></li>
+  <li>OWASP - <a href="https://mas.owasp.org/checklists/MASVS-PLATFORM/">Mobile AppSec Verification Standard - Platform Interaction
+  Requirements</a></li>
+  <li>OWASP - <a href="https://owasp.github.io/www-project-mobile-top-10/2016-risks/m1-improper-platform-usage.html">Mobile Top 10 2016 Category M1 -
+  Improper Platform Usage</a></li>
+  <li>OWASP - <a href="https://owasp.github.io/www-project-mobile-top-10/2023-risks/m3-insecure-authentication-authorization.html">Mobile Top 10 2024
+  Category M3 - Insecure Authentication/Authorization</a></li>
+  <li>OWASP - <a href="https://owasp.github.io/www-project-mobile-top-10/2023-risks/m4-insufficient-input-output-validation.html">Mobile Top 10 2024
+  Category M4 - Insufficient Input/Output Validation</a></li>
+</ul>
+

@@ -1,0 +1,33 @@
+{
+  "title": "Apache XML RPC extensions should not be enabled",
+  "type": "VULNERABILITY",
+  "status": "ready",
+  "remediation": {
+    "func": "Constant\/Issue",
+    "constantCost": "5 min"
+  },
+  "tags": [
+    "cwe",
+    "owasp",
+    "serialization"
+  ],
+  "defaultSeverity": "Critical",
+  "ruleSpecification": "RSPEC-9146",
+  "sqKey": "S9146",
+  "scope": "All",
+  "quickfix": "unknown",
+  "code": {
+    "impacts": {
+      "SECURITY": "HIGH"
+    },
+    "attribute": "TRUSTWORTHY"
+  },
+  "securityStandards": {
+    "CWE": [
+      502
+    ],
+    "OWASP Top 10 2021": [
+      "A8"
+    ]
+  }
+}

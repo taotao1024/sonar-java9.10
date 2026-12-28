@@ -1,0 +1,48 @@
+{
+  "title": "Sensitive data should not be stored in Android external storage",
+  "type": "VULNERABILITY",
+  "code": {
+    "impacts": {
+      "SECURITY": "HIGH"
+    },
+    "attribute": "COMPLETE"
+  },
+  "status": "ready",
+  "remediation": {
+    "func": "Constant\/Issue",
+    "constantCost": "1h"
+  },
+  "tags": [
+    "cwe",
+    "android",
+    "former-hotspot"
+  ],
+  "defaultSeverity": "Critical",
+  "ruleSpecification": "RSPEC-5324",
+  "sqKey": "S5324",
+  "scope": "Main",
+  "securityStandards": {
+    "CWE": [
+      312
+    ],
+    "OWASP Mobile": [
+      "M2"
+    ],
+    "OWASP Mobile Top 10 2024": [
+      "M9"
+    ],
+    "MASVS": [
+      "MSTG-STORAGE-1"
+    ],
+    "OWASP Top 10 2021": [
+      "A4"
+    ],
+    "PCI DSS 3.2": [
+      "6.5.8"
+    ],
+    "PCI DSS 4.0": [
+      "6.2.4"
+    ]
+  },
+  "quickfix": "unknown"
+}

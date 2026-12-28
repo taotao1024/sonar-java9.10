@@ -1,0 +1,80 @@
+<h2>Why is this an issue?</h2>
+<p>With Spring’s proxy-based configuration, calling an <code>@Async</code>, <code>@Cacheable</code>, or <code>@Transactional</code> method from its
+own class bypasses the proxy that applies the annotation’s behavior. For example, an <code>@Async</code> method runs on the calling thread instead of
+being scheduled asynchronously. Move the annotated operation to a separate Spring-managed bean and call it through an injected reference.</p>
+<h2>How to fix it</h2>
+<p>The example assumes asynchronous method execution is enabled with <code>@EnableAsync</code> and both services are discovered by component scanning.
+Constructor injection gives the calling service a reference to the managed bean, allowing Spring’s proxy to intercept the call.</p>
+<h3>Code examples</h3>
+<h4>Noncompliant code example</h4>
+<pre data-diff-id="1" data-diff-type="noncompliant">
+@Service
+public class NotificationProcessor {
+  public void process(String message) {
+    sendAsync(message); // Noncompliant: call bypasses the proxy
+  }
+
+  @Async
+  public void sendAsync(String message) {
+    System.out.println(message);
+  }
+}
+</pre>
+<h4>Compliant solution</h4>
+<p>Put these services in separate source files.</p>
+<pre data-diff-id="1" data-diff-type="compliant">
+@Service
+public class NotificationProcessor {
+  private final NotificationSender sender;
+
+  public NotificationProcessor(NotificationSender sender) {
+    this.sender = sender;
+  }
+
+  public void process(String message) {
+    sender.sendAsync(message);
+  }
+}
+
+@Service
+public class NotificationSender {
+  @Async
+  public void sendAsync(String message) {
+    System.out.println(message);
+  }
+}
+</pre>
+<p>The annotations are <code>org.springframework.stereotype.Service</code>, <code>org.springframework.scheduling.annotation.Async</code>, and
+<code>org.springframework.scheduling.annotation.EnableAsync</code>.</p>
+<h3>Other annotations and configuration</h3>
+<p>The same call boundary matters for caching and transactions:</p>
+<ul>
+  <li><code>@Cacheable</code>: self-invocation bypasses the cache lookup and population that would wrap the call.</li>
+  <li><code>@Transactional</code>: self-invocation does not apply the called method’s transaction settings. The method may still run in a transaction
+  already started by its caller.</li>
+</ul>
+<p>Enable the relevant Spring feature and use a method that the configured proxy can intercept. Creating the collaborator with <code>new</code>
+bypasses Spring management and does not fix the problem. This explanation concerns proxy mode; AspectJ weaving has different self-invocation
+behavior.</p>
+<p>Avoid using self-injection as the default solution. It introduces a circular dependency and depends on configuration that may reject circular
+references. Separating the operation into a collaborating bean makes the intercepted call explicit.</p>
+<h2>Resources</h2>
+<h3>Documentation</h3>
+<ul>
+  <li><a href="https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/scheduling/annotation/Async.html">Spring Framework
+  API - Annotation Interface Async</a></li>
+  <li><a href="https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/annotation/Transactional.html">Spring
+  Framework API - Annotation Interface Transactional</a></li>
+  <li><a href="https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/cache/annotation/Cacheable.html">Spring Framework
+  API - Annotation Interface Cacheable</a></li>
+</ul>
+<h3>Articles &amp; blog posts</h3>
+<ul>
+  <li><a href="https://www.baeldung.com/spring-async">Baeldung - How To Do @Async in Spring</a></li>
+  <li><a href="https://stackoverflow.com/questions/22561775/spring-async-ignored">Stack Overflow - Spring @Async ignored</a></li>
+  <li><a href="https://stackoverflow.com/questions/4396284/does-spring-transactional-attribute-work-on-a-private-method">Stack Overflow - Does Spring
+  @Transactional attribute work on a private method?</a></li>
+  <li><a href="https://docs.spring.io/spring-framework/reference/integration/cache/annotations.html#cache-annotations-cacheable">Spring docs, The
+  @Cacheable Annotation</a></li>
+</ul>
+

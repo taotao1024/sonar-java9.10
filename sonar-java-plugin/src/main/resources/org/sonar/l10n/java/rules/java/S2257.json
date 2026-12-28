@@ -1,0 +1,41 @@
+{
+  "title": "Custom cryptographic algorithms should not be used",
+  "type": "VULNERABILITY",
+  "code": {
+    "impacts": {
+      "SECURITY": "HIGH"
+    },
+    "attribute": "TRUSTWORTHY"
+  },
+  "status": "ready",
+  "remediation": {
+    "func": "Constant\/Issue",
+    "constantCost": "1d"
+  },
+  "quickfix": "unknown",
+  "tags": [
+    "cryptography",
+    "cwe",
+    "former-hotspot"
+  ],
+  "defaultSeverity": "Critical",
+  "ruleSpecification": "RSPEC-2257",
+  "sqKey": "S2257",
+  "scope": "Main",
+  "securityStandards": {
+    "CWE": [
+      327
+    ],
+    "OWASP": [
+      "A3"
+    ],
+    "OWASP Top 10 2021": [
+      "A2"
+    ],
+    "ASVS 4.0": [
+      "2.9.3",
+      "6.2.2",
+      "8.3.7"
+    ]
+  }
+}

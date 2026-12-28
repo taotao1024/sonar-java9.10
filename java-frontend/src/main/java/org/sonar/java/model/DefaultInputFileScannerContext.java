@@ -1,0 +1,56 @@
+/*
+ * SonarQube Java
+ * Copyright (C) SonarSource Sàrl
+ * mailto:info AT sonarsource DOT com
+ *
+ * You can redistribute and/or modify this program under the terms of
+ * the Sonar Source-Available License Version 1, as published by SonarSource Sàrl.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the Sonar Source-Available License for more details.
+ *
+ * You should have received a copy of the Sonar Source-Available License
+ * along with this program; if not, see https://sonarsource.com/license/ssal/
+ */
+package org.sonar.java.model;
+
+import javax.annotation.Nullable;
+import org.sonar.api.batch.fs.InputFile;
+import org.sonar.java.SonarComponents;
+import org.sonar.plugins.java.api.InputFileScannerContext;
+import org.sonar.plugins.java.api.JavaCheck;
+import org.sonar.plugins.java.api.JavaVersion;
+import org.sonar.plugins.java.api.caching.CacheContext;
+
+public class DefaultInputFileScannerContext extends DefaultModuleScannerContext implements InputFileScannerContext {
+  protected final InputFile inputFile;
+
+  public DefaultInputFileScannerContext(@Nullable SonarComponents sonarComponents, @Nullable InputFile inputFile, JavaVersion javaVersion, boolean inAndroidContext,
+                                        @Nullable CacheContext cacheContext) {
+    super(sonarComponents, javaVersion, inAndroidContext, cacheContext);
+    this.inputFile = inputFile;
+  }
+
+  @Override
+  public void addIssueOnFile(JavaCheck javaCheck, String message) {
+    addIssue(-1, javaCheck, message);
+  }
+
+  @Override
+  public void addIssue(int line, JavaCheck javaCheck, String message) {
+    addIssue(line, javaCheck, message, null);
+  }
+
+  @Override
+  public void addIssue(int line, JavaCheck javaCheck, String message, @Nullable Integer cost) {
+    sonarComponents.addIssue(inputFile, javaCheck, line, message, cost);
+  }
+
+  @Override
+  public InputFile getInputFile() {
+    return inputFile;
+  }
+
+}
