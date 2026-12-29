@@ -1,0 +1,22 @@
+<p>This rule reports static imports to encourage qualifying static members with their declaring class, which improves readability and avoids name clashes.</p>
+<p>静态导入降低代码可读性，不容易一眼看出方法归属类，建议使用类名调用静态成员。</p>
+<h2>Noncompliant Code Example</h2>
+<pre>
+import static java.lang.Math.max;
+
+class A {
+  int compute(int a, int b) {
+    return max(a, b);
+  }
+}
+</pre>
+<h2>Compliant Solution</h2>
+<pre>
+import java.lang.Math;
+
+class A {
+  int compute(int a, int b) {
+    return Math.max(a, b);
+  }
+}
+</pre>

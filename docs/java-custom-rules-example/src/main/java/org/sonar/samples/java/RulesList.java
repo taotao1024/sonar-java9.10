@@ -12,6 +12,7 @@ import org.sonar.plugins.java.api.JavaCheck;
 import org.sonar.samples.java.checks.AvoidAnnotationRule;
 import org.sonar.samples.java.checks.AvoidBrandInMethodNamesRule;
 import org.sonar.samples.java.checks.AvoidMethodDeclarationRule;
+import org.sonar.samples.java.checks.AvoidStaticImportRule;
 import org.sonar.samples.java.checks.AvoidSuperClassRule;
 import org.sonar.samples.java.checks.AvoidTreeListRule;
 import org.sonar.samples.java.checks.MyCustomSubscriptionRule;
@@ -43,7 +44,8 @@ public final class RulesList {
       AvoidSuperClassRule.class,
       AvoidTreeListRule.class,
       MyCustomSubscriptionRule.class,
-      SecurityAnnotationMandatoryRule.class));
+      SecurityAnnotationMandatoryRule.class,
+      AvoidStaticImportRule.class));
   }
 
   /**

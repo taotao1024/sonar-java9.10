@@ -1,0 +1,13 @@
+{
+  "title": "应避免使用静态导入",
+  "type": "CODE_SMELL",
+  "status": "ready",
+  "remediation": {
+    "func": "Constant\/Issue",
+    "constantCost": "5min"
+  },
+  "tags": [
+    "example"
+  ],
+  "defaultSeverity": "Minor"
+}
